@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 全球 AI 模型图谱 — 真实数据版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; background: linear-gradient(160deg, #fdfcfb 0%, #f0eeeb 100%); color: #0f172a; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .hw-badge { font-size: 0.6rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; white-space: nowrap; display: inline-block; }
+        .hw-4090 { background: #fee2e2; color: #991b1b; }
+        .hw-5090 { background: #ffedd5; color: #9a3412; }
+        .hw-h100 { background: #d1fae5; color: #065f46; }
+        .hw-h200 { background: #bbf7d0; color: #14532d; }
+        .hw-b200 { background: #e0e7ff; color: #3730a3; }
+        .hw-api { background: #f1f5f9; color: #475569; }
+        .tag { font-size: 0.55rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-left: 3px; white-space: nowrap; vertical-align: middle; }
+        .tag-new { background: #dcfce7; color: #15803d; }
+        .tag-moe { background: #f3e8ff; color: #7e22ce; }
+        .tag-agent { background: #dbeafe; color: #1d4ed8; }
+        .tag-mm { background: #ffedd5; color: #c2410c; }
+        .tag-reason { background: #fee2e2; color: #dc2626; }
+        .tag-code { background: #cffafe; color: #0e7490; }
+        .tag-ctx { background: #fef9c3; color: #a16207; }
+        .tag-open { background: #d1fae5; color: #047857; }
+        .c100-line { display: flex; align-items: center; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+        .c100-label { font-size: 0.55rem; font-weight: 700; color: #6366f1; white-space: nowrap; }
+        .c100-badge { font-size: 0.55rem; font-weight: 800; padding: 1px 6px; border-radius: 4px; white-space: nowrap; display: inline-block; }
+        .c100-4090 { background: #fee2e2; color: #991b1b; }
+        .c100-5090 { background: #ffedd5; color: #9a3412; }
+        .c100-H200 { background: #bbf7d0; color: #14532d; }
+        .c100-B200 { background: #e0e7ff; color: #3730a3; }
+        .c100-B300 { background: #ddd6fe; color: #5b21b6; }
+        .chart-box { position: relative; height: 260px; width: 100%; }
+        details > summary { list-style: none; outline: none; cursor: pointer; }
+        details > summary::-webkit-details-marker { display: none; }
+        .fade-in { animation: fadeIn .3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        .filter-btn { transition: all .15s; }
+        .filter-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+
+        /* ── Mobile Responsive ── */
+        @media (max-width: 768px) {
+            .chart-box { height: 200px; }
+            .m-table thead { display: none; }
+            .m-table tbody tr {
+                display: flex; flex-wrap: wrap; gap: 6px 12px;
+                padding: 14px; margin-bottom: 2px;
+                border-bottom: 1px solid #f1f5f9;
+                align-items: flex-start;
+            }
+            .m-table tbody tr:last-child { border-bottom: none; }
+            .m-table td { padding: 0 !important; border: none; }
+            .m-table td.m-name {
+                flex: 0 0 100%; order: 1;
+            }
+            .m-table td.m-name > div:first-child { white-space: normal !important; }
+            .m-table td.m-desc {
+                flex: 0 0 100%; order: 2;
+                margin-top: 2px;
+            }
+            .m-table td.m-hw    { order: 3; }
+            .m-table td.m-vram  { order: 4; }
+            .m-table td.m-ctx   { order: 5; }
+            .m-table td.m-cost  { order: 6; }
+            .m-table td.m-hw::before,
+            .m-table td.m-vram::before,
+            .m-table td.m-ctx::before,
+            .m-table td.m-cost::before {
+                font-size: 0.55rem; font-weight: 700; color: #94a3b8;
+                text-transform: uppercase; margin-right: 4px;
+            }
+            .m-table td.m-hw::before   { content: "硬件 "; }
+            .m-table td.m-vram::before  { content: "显存 "; }
+            .m-table td.m-ctx::before   { content: "上下文 "; }
+            .m-table td.m-cost::before  { content: "定价 "; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+<div class="max-w-7xl mx-auto">
+
+    <header class="mb-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+        <div>
+            <div class="flex items-center gap-2 mb-2">
+                <span class="bg-indigo-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wide">V4.0 REAL DATA</span>
+                <span class="text-slate-400 text-xs font-bold tracking-widest uppercase">更新于 2026.03.13</span>
+            </div>
+            <h1 class="text-2xl md:text-4xl font-black text-slate-900 tracking-tighter">
+                2026 全球 AI 模型图谱
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-emerald-500" id="totalBadge"></span>
+            </h1>
+            <p class="text-slate-500 mt-2 text-sm md:text-lg max-w-2xl">覆盖 OpenAI · Anthropic · Google · xAI · 智谱 · DeepSeek · Qwen · Llama 等全球主流模型家族，数据均基于官方已发布信息。</p>
+        </div>
+        <div class="flex flex-col items-end gap-0.5 shrink-0">
+            <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">收录模型</span>
+            <span class="text-3xl md:text-5xl font-black text-slate-900 mono" id="totalCount">—</span>
+        </div>
+    </header>
+
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+            <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">能力领域分布</h3>
+            <div class="chart-box"><canvas id="fieldChart"></canvas></div>
+        </div>
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+            <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">开源 vs 闭源</h3>
+            <div class="chart-box"><canvas id="licenseChart"></canvas></div>
+        </div>
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+            <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">硬件等级覆盖</h3>
+            <div class="chart-box"><canvas id="hwChart"></canvas></div>
+        </div>
+    </section>
+
+    <div class="mb-8 p-3 md:p-4 bg-slate-900 rounded-2xl flex flex-wrap items-center gap-2 md:gap-3">
+        <span class="text-slate-500 text-[10px] font-bold mr-1 uppercase tracking-widest w-full md:w-auto">筛选</span>
+        <button onclick="filterHw('all')" class="filter-btn px-3 md:px-4 py-1.5 md:py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">全部</button>
+        <button onclick="filterHw('4090')" class="filter-btn px-3 md:px-4 py-1.5 md:py-2 hw-4090 rounded-xl text-xs font-bold">4090</button>
+        <button onclick="filterHw('5090')" class="filter-btn px-3 md:px-4 py-1.5 md:py-2 hw-5090 rounded-xl text-xs font-bold">5090</button>
+        <button onclick="filterHw('H200')" class="filter-btn px-3 md:px-4 py-1.5 md:py-2 hw-h200 rounded-xl text-xs font-bold">H200</button>
+        <button onclick="filterHw('B200')" class="filter-btn px-3 md:px-4 py-1.5 md:py-2 hw-b200 rounded-xl text-xs font-bold">B200</button>
+        <button onclick="filterHw('API')" class="filter-btn px-3 md:px-4 py-1.5 md:py-2 hw-api rounded-xl text-xs font-bold">API</button>
+    </div>
+
+    <div class="mb-10 relative">
+        <input type="text" id="mainSearch" placeholder="搜索模型名称、厂商、能力描述…"
+               class="w-full pl-11 md:pl-14 pr-4 md:pr-6 py-3.5 md:py-5 bg-white border border-slate-200 rounded-2xl md:rounded-3xl shadow-lg focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all text-sm md:text-lg">
+        <span class="absolute left-4 md:left-6 top-3 md:top-5 text-slate-400 text-xl md:text-2xl select-none">&#128269;</span>
+    </div>
+
+    <div id="matrixContainer" class="space-y-8"></div>
+
+    <footer class="mt-16 pt-8 border-t border-slate-200 text-center text-sm text-slate-400 pb-8">
+        <p>数据来源：各厂商官方公告、技术博客及 API 文档 · 最后更新 2026-03-13</p>
+        <p class="mt-1">定价仅供参考，以各平台最新公告为准。开源模型的硬件/显存基于 INT4 量化部署估算；闭源 API 模型无需关注硬件。</p>
+        <p class="mt-2 text-indigo-400">⚡ 100+ 并发配置基于: INT4 量化 + vLLM PagedAttention + 平均 4K 上下文 (推理模型 8K) + 生产级冗余。4090/5090 无 NVLink，采用多实例复制方案；H200/B200/B300 支持 NVLink 张量并行。实际需求因请求分布和延迟要求而异。</p>
+    </footer>
+</div>
+
+<script>
+const TAG_CLASS = { "NEW":"tag-new","MoE":"tag-moe","Agent":"tag-agent","多模态":"tag-mm","推理":"tag-reason","编程":"tag-code","长上下文":"tag-ctx","开源":"tag-open" };
+
+const DATA = [
+{
+    title: "一、闭源旗舰 (国际 API)",
+    icon: "💎",
+    families: [
+    {
+        name: "OpenAI — GPT / o-系列",
+        models: [
+            { n:"GPT-5.4",              hw:"API", vram:"—", ctx:"—",    desc:"最新旗舰（2026 春），按次计费",                               cost:"按次",              tags:["NEW"] },
+            { n:"GPT-5.2 Codex",        hw:"API", vram:"—", ctx:"—",    desc:"Codex 编程旗舰，按次计费",                                   cost:"按次",              tags:["NEW","编程"] },
+            { n:"GPT-5.1 Codex",        hw:"API", vram:"—", ctx:"—",    desc:"Codex 编程系列 (含 Max/Mini 变体)",                          cost:"按次",              tags:["编程"] },
+            { n:"GPT-5 Codex",          hw:"API", vram:"—", ctx:"—",    desc:"首代 Codex 编程 Agent",                                      cost:"按次",              tags:["编程","Agent"] },
+            { n:"GPT-5",                hw:"API", vram:"—", ctx:"128K", desc:"2025.08 旗舰全能模型",                                       cost:"$1.25/$10 M tok",   tags:[] },
+            { n:"GPT-5 Mini",           hw:"API", vram:"—", ctx:"128K", desc:"GPT-5 轻量版，性价比极高",                                   cost:"$0.25/$2 M tok",    tags:[] },
+            { n:"GPT-5 Nano",           hw:"API", vram:"—", ctx:"128K", desc:"GPT-5 超轻量，极低成本",                                     cost:"$0.05/$0.4 M tok",  tags:[] },
+            { n:"GPT-4.5 Preview",      hw:"API", vram:"—", ctx:"128K", desc:"研究级预览，极致质量极高定价",                                cost:"$75/$150 M tok",    tags:["推理"] },
+            { n:"GPT-4.1",              hw:"API", vram:"—", ctx:"128K", desc:"2025.04 高性价比旗舰",                                       cost:"$2/$4 M tok",       tags:[] },
+            { n:"GPT-4.1 Mini",         hw:"API", vram:"—", ctx:"128K", desc:"GPT-4.1 轻量版",                                            cost:"$0.4/$0.8 M tok",   tags:[] },
+            { n:"GPT-4.1 Nano",         hw:"API", vram:"—", ctx:"128K", desc:"GPT-4.1 超轻量，嵌入式首选",                                 cost:"$0.1/$0.2 M tok",   tags:[] },
+            { n:"GPT-4o",               hw:"API", vram:"—", ctx:"128K", desc:"全能多模态旗舰，文本/视觉/音频",                              cost:"$2.5/$10 M tok",    tags:["多模态"] },
+            { n:"GPT-4o Mini",          hw:"API", vram:"—", ctx:"128K", desc:"GPT-4o 轻量版，极致性价比",                                  cost:"$0.15/$0.6 M tok",  tags:["多模态"] },
+            { n:"o3",                   hw:"API", vram:"—", ctx:"200K", desc:"强化推理，复杂数学/科学/编程",                                cost:"~$10/$60 M tok",    tags:["推理"] },
+            { n:"o3-mini",              hw:"API", vram:"—", ctx:"200K", desc:"轻量推理，性价比极高",                                        cost:"~$1.1/$4.4 M tok",  tags:["推理"] },
+            { n:"GPT Image 1",          hw:"API", vram:"—", ctx:"—",    desc:"OpenAI 最新图像生成模型 (替代 DALL-E)",                       cost:"$5/$40 M tok",      tags:["NEW"] },
+            { n:"GPT-4o Realtime",      hw:"API", vram:"—", ctx:"—",    desc:"原生语音到语音实时对话 (含 Mini 变体)",                        cost:"$5/$20 M tok",      tags:["多模态"] },
+            { n:"TTS-1 / TTS-1-HD",     hw:"API", vram:"—", ctx:"—",    desc:"OpenAI 文本转语音，标准版 / 高清版",                          cost:"$15/$30 M tok",     tags:[] }
+        ]
+    },
+    {
+        name: "Anthropic — Claude 全系列",
+        models: [
+            { n:"Claude Opus 4.6",     hw:"API", vram:"—", ctx:"1M(β)", desc:"2026.02 最强推理，SWE-bench 80.8%，按次/按量双模式",         cost:"按次 ¥1 / $15/$75 M tok", tags:["NEW","Agent","长上下文"] },
+            { n:"Claude Sonnet 4.6",   hw:"API", vram:"—", ctx:"1M(β)", desc:"2026.02 编程 / Agent 黄金选型，claude.ai 默认",             cost:"$3/$15 M tok",            tags:["NEW","编程","Agent"] },
+            { n:"Claude Opus 4.5",     hw:"API", vram:"—", ctx:"200K",  desc:"2025.11 上代 Opus 旗舰，性价比大幅提升",                     cost:"$5/$25 M tok",            tags:[] },
+            { n:"Claude Sonnet 4.5",   hw:"API", vram:"—", ctx:"200K",  desc:"2025.09 编程 / Agent 中坚力量",                              cost:"$3/$15 M tok",            tags:["编程","Agent"] },
+            { n:"Claude Opus 4",       hw:"API", vram:"—", ctx:"200K",  desc:"2025.05 首代 Claude 4 旗舰",                                 cost:"$15/$75 M tok",           tags:[] },
+            { n:"Claude 4.5 Haiku",    hw:"API", vram:"—", ctx:"200K",  desc:"2025.10 极速响应，文本过滤与分类",                            cost:"$1/$5 M tok",             tags:[] },
+            { n:"Claude 3.7 Sonnet",   hw:"API", vram:"—", ctx:"200K",  desc:"2025.02 经典中坚力量，广泛使用",                              cost:"$3/$15 M tok",            tags:[] },
+            { n:"Claude 3.5 Haiku",    hw:"API", vram:"—", ctx:"200K",  desc:"2024.10 轻量快速，低成本优选",                                cost:"$1/$5 M tok",             tags:[] }
+        ]
+    },
+    {
+        name: "Google DeepMind — Gemini 全系列",
+        models: [
+            { n:"Gemini 3.1 Pro",          hw:"API", vram:"—", ctx:"1M",   desc:"2026.02 ARC-AGI-2 77.1%，SWE-bench 80.6%，65K 输出",    cost:"见官网",            tags:["NEW","多模态","长上下文"] },
+            { n:"Gemini 3.1 Pro Thinking",  hw:"API", vram:"—", ctx:"1M",   desc:"3.1 Pro 思考模式变体，深度推理",                         cost:"按次",              tags:["NEW","推理"] },
+            { n:"Gemini 3 Pro Preview",    hw:"API", vram:"—", ctx:"1M",   desc:"Gemini 3 Pro 预览版",                                    cost:"按次",              tags:["NEW"] },
+            { n:"Gemini 3 Flash Preview",  hw:"API", vram:"—", ctx:"1M",   desc:"Gemini 3 Flash 高速预览 (含思考/非思考变体)",             cost:"按次",              tags:["NEW","多模态"] },
+            { n:"Gemini 2.5 Pro",          hw:"API", vram:"—", ctx:"1M",   desc:"原生多模态推理旗舰",                                      cost:"~$3.5/$10.5 M tok", tags:["多模态","推理"] },
+            { n:"Gemini 2.5 Flash",        hw:"API", vram:"—", ctx:"1M",   desc:"Flash 系列旗舰，思考模式可选",                             cost:"~$0.15/$0.6 M tok", tags:["多模态"] },
+            { n:"Gemini 2.5 Flash Image",  hw:"API", vram:"—", ctx:"1M",   desc:"图像生成特化 Flash 变体，按次计费",                        cost:"按次",              tags:["多模态"] },
+            { n:"Gemini 2.0 Flash",        hw:"API", vram:"—", ctx:"1M",   desc:"广泛使用的高性价比模型",                                   cost:"$0.1/$0.4 M tok",   tags:["多模态"] }
+        ]
+    },
+    {
+        name: "xAI",
+        models: [
+            { n:"Grok 4.20 Beta",      hw:"API", vram:"—", ctx:"128K", desc:"2026 最新旗舰，Multi-agent Beta 支持",                       cost:"见官网",            tags:["NEW","Agent"] },
+            { n:"Grok 3",              hw:"API", vram:"—", ctx:"128K", desc:"AIME 93.3%，Colossus 超算训练",                              cost:"~$5/$15 M tok",     tags:["推理"] }
+        ]
+    },
+    {
+        name: "Mistral AI",
+        models: [
+            { n:"Mistral Large 2",     hw:"API", vram:"—", ctx:"128K", desc:"123B 参数，MMLU 84.0%，多语言优秀",                          cost:"$3/$9 M tok",       tags:[] },
+            { n:"Codestral",           hw:"API", vram:"—", ctx:"32K",  desc:"22B 编程专项，支持 80+ 语言",                                 cost:"$1/$3 M tok",       tags:["编程"] },
+            { n:"Pixtral Large",       hw:"API", vram:"—", ctx:"128K", desc:"124B 多模态视觉理解",                                        cost:"$2/$6 M tok",       tags:["多模态"] }
+        ]
+    },
+    {
+        name: "Cohere / AI21",
+        models: [
+            { n:"Command R+ (Cohere)", hw:"API", vram:"—", ctx:"128K", desc:"104B 企业 RAG 搜索优化",                                     cost:"$3/$15 M tok",      tags:["Agent"] },
+            { n:"Jamba 1.5 Large (AI21)", hw:"API", vram:"—", ctx:"256K", desc:"SSM-Transformer 混合架构，超长上下文",                      cost:"$2/$8 M tok",       tags:["长上下文"] }
+        ]
+    }
+    ]
+},
+{
+    title: "二、国产大模型",
+    icon: "🇨🇳",
+    families: [
+    {
+        name: "智谱 AI (Zhipu)",
+        models: [
+            { n:"GLM-5",              hw:"API", vram:"—", ctx:"202K", desc:"2026.02 744B MoE/40B 活跃，SWE-bench 77.8%，纯国产算力",     cost:"见官网",            tags:["NEW","MoE","Agent"] },
+            { n:"GLM-4-Plus",         hw:"API", vram:"—", ctx:"128K", desc:"上代旗舰，智能体与工具调用",                                   cost:"¥50/M tok",         tags:[] }
+        ]
+    },
+    {
+        name: "MiniMax",
+        models: [
+            { n:"MiniMax M2.5",        hw:"API", vram:"—", ctx:"128K", desc:"2026.02 SWE-bench 80.2%，Forge Agent RL 框架",              cost:"见官网",            tags:["NEW","Agent"] },
+            { n:"MiniMax-01 (456B)",   hw:"API/本地", vram:"—", ctx:"4M", desc:"线性注意力，400 万 token 超长上下文",                       cost:"¥1/¥8 M tok",      tags:["长上下文","开源"], c100:[["H200","×4"],["B200","×2"],["B300","×2"]] }
+        ]
+    },
+    {
+        name: "月之暗面 (Moonshot)",
+        models: [
+            { n:"Kimi-K2.5",          hw:"API", vram:"—", ctx:"128K", desc:"2026 思考/非思考双模式，Agent 任务优化",                       cost:"见官网",            tags:["NEW","Agent"] }
+        ]
+    },
+    {
+        name: "百度 (Baidu)",
+        models: [
+            { n:"文心 5.0 (ERNIE 5.0)", hw:"API", vram:"—", ctx:"128K", desc:"2026 原生全模态大模型，Agent 规划领先",                      cost:"见官网",            tags:["NEW","多模态"] }
+        ]
+    },
+    {
+        name: "字节跳动 (ByteDance)",
+        models: [
+            { n:"豆包 Pro 128K",       hw:"API", vram:"—", ctx:"128K", desc:"国产顶配逻辑大模型",                                         cost:"¥5/M tok",          tags:[] },
+            { n:"豆包 Coder (Doubao)",  hw:"API", vram:"—", ctx:"32K",  desc:"字节内部同款编程助手",                                       cost:"免费/API",          tags:["编程"] }
+        ]
+    },
+    {
+        name: "科大讯飞 (iFlytek)",
+        models: [
+            { n:"星火 X2 (Spark X2)",  hw:"API", vram:"—", ctx:"128K", desc:"2026 全国产算力底座，高专业性领域",                            cost:"见官网",            tags:["NEW"] }
+        ]
+    },
+    {
+        name: "阶跃星辰 / 零一万物 / 百川",
+        models: [
+            { n:"Step-2V (阶跃星辰)",  hw:"API", vram:"—", ctx:"128K", desc:"多模态旗舰，视觉理解突出",                                    cost:"见官网",            tags:["多模态"] },
+            { n:"Yi-Lightning (零一)",  hw:"API", vram:"—", ctx:"16K",  desc:"高速推理，性价比路线",                                        cost:"见官网",            tags:[] },
+            { n:"Baichuan-4 (百川)",    hw:"API", vram:"—", ctx:"128K", desc:"百川智能最新旗舰",                                           cost:"见官网",            tags:[] }
+        ]
+    }
+    ]
+},
+{
+    title: "三、开源旗舰 (本地部署)",
+    icon: "🚀",
+    families: [
+    {
+        name: "阿里巴巴 — Qwen 3.5",
+        models: [
+            { n:"Qwen3.5-A17B (397B MoE)", hw:"H200×2",  vram:"~200G",  ctx:"128K", desc:"2026.02 Gated DeltaNet，9B 级 GPQA 81.7%",    cost:"开源",  tags:["NEW","MoE","开源"], c100:[["H200","×4"],["B200","×2"],["B300","×2"]] },
+            { n:"Qwen3.5-72B",             hw:"H200",     vram:"~40G",   ctx:"128K", desc:"密集模型旗舰",                                  cost:"开源",  tags:["NEW","开源"], c100:[["H200","×4"],["B200","×2"],["B300","×1"]] },
+            { n:"Qwen3.5-32B",             hw:"5090",     vram:"~18G",   ctx:"128K", desc:"中等规模最优解",                                 cost:"开源",  tags:["NEW","开源"], c100:[["H200","×2"],["B200","×1"],["B300","×1"]] },
+            { n:"Qwen3.5-9B",              hw:"4090",     vram:"~5G",    ctx:"128K", desc:"小模型惊喜，超越 GPT-OSS-120B (13.5×)",         cost:"开源",  tags:["NEW","开源"], c100:[["4090","×8"],["5090","×4"],["H200","×1"]] },
+            { n:"QwQ-32B (推理增强)",       hw:"5090",     vram:"~18G",   ctx:"128K", desc:"Qwen 思维链推理版",                              cost:"开源",  tags:["推理","开源"], c100:[["H200","×2"],["B200","×2"],["B300","×1"]] },
+            { n:"Qwen2.5-Coder-32B",       hw:"5090",     vram:"~18G",   ctx:"128K", desc:"编程专项 SOTA，开源编程模型最优",                 cost:"开源",  tags:["编程","开源"], c100:[["H200","×2"],["B200","×1"],["B300","×1"]] },
+            { n:"Qwen2.5-VL-72B",          hw:"H200",     vram:"~40G",   ctx:"128K", desc:"视觉语言理解旗舰",                               cost:"开源",  tags:["多模态","开源"], c100:[["H200","×4"],["B200","×2"],["B300","×1"]] }
+        ]
+    },
+    {
+        name: "Meta — Llama 4",
+        models: [
+            { n:"Llama 4 Maverick (400B/17B)", hw:"H200×2",   vram:"~200G", ctx:"1M",  desc:"128 专家 MoE 旗舰，原生多模态",                cost:"开源",  tags:["MoE","多模态","长上下文","开源"], c100:[["H200","×4"],["B200","×2"],["B300","×2"]] },
+            { n:"Llama 4 Scout (109B/17B)",    hw:"H200",    vram:"~55G",  ctx:"10M",  desc:"10M 超长上下文，量化可单 H200",                cost:"开源",  tags:["MoE","长上下文","开源"], c100:[["H200","×2"],["B200","×1"],["B300","×1"]] }
+        ]
+    },
+    {
+        name: "深度求索 — DeepSeek",
+        models: [
+            { n:"DeepSeek-V3.1 (671B MoE)",        hw:"H200×3",  vram:"~340G",  ctx:"128K", desc:"V3 升级版，推理能力与指令遵循提升",     cost:"开源 / ¥1.6/¥1.6 M tok", tags:["NEW","MoE","开源"], c100:[["H200","×8"],["B200","×4"],["B300","×2"]] },
+            { n:"DeepSeek-V3 (671B MoE)",          hw:"H200×3",  vram:"~340G",  ctx:"128K", desc:"671B/37B 活跃，开源 MoE 标杆",          cost:"开源 / ¥1/¥2 M tok", tags:["MoE","开源"], c100:[["H200","×8"],["B200","×4"],["B300","×2"]] },
+            { n:"DeepSeek-R1 (671B MoE)",          hw:"H200×3",  vram:"~340G",  ctx:"128K", desc:"强化推理 SOTA，思维链自动输出",          cost:"开源 / ¥1/¥2 M tok", tags:["MoE","推理","开源"], c100:[["H200","×8"],["B200","×4"],["B300","×3"]] },
+            { n:"DeepSeek-R1-Distill-Qwen-32B",   hw:"5090",    vram:"~18G",   ctx:"128K", desc:"R1 蒸馏版，单卡高效推理",                 cost:"开源",               tags:["推理","开源"], c100:[["H200","×2"],["B200","×1"],["B300","×1"]] }
+        ]
+    },
+    {
+        name: "微软 — Phi-4",
+        models: [
+            { n:"Phi-4 (14B)",         hw:"4090",  vram:"~8G",   ctx:"16K",  desc:"14B 数学/代码推理超强",                                  cost:"开源",  tags:["推理","开源"], c100:[["4090","×8"],["5090","×4"],["H200","×1"]] },
+            { n:"Phi-4-Mini (3.8B)",   hw:"4090",  vram:"~2G",   ctx:"128K", desc:"3.8B 端侧小天才",                                       cost:"开源",  tags:["开源"], c100:[["4090","×4"],["5090","×2"],["H200","×1"]] },
+            { n:"Phi-4-Multimodal",    hw:"4090",  vram:"~6G",   ctx:"128K", desc:"文本 + 视觉 + 语音多模态",                                cost:"开源",  tags:["多模态","开源"], c100:[["4090","×6"],["5090","×3"],["H200","×1"]] }
+        ]
+    },
+    {
+        name: "Google — Gemma 3",
+        models: [
+            { n:"Gemma 3 27B",  hw:"4090",  vram:"~14G",  ctx:"128K", desc:"Google 最强开源，原生多模态，INT4 可上 4090",                   cost:"开源",  tags:["多模态","开源"], c100:[["4090","×8"],["5090","×5"],["H200","×1"]] },
+            { n:"Gemma 3 12B",  hw:"4090",  vram:"~7G",   ctx:"128K", desc:"端侧旗舰，4090 轻松运行",                                       cost:"开源",  tags:["多模态","开源"], c100:[["4090","×4"],["5090","×2"],["H200","×1"]] }
+        ]
+    },
+    {
+        name: "其他精选开源",
+        models: [
+            { n:"Mercury 2 (Inception)",        hw:"API/本地", vram:"—",     ctx:"—",   desc:"2026.02 推理扩散 LLM，1000 tok/s，5× 速度",  cost:"开源",  tags:["NEW","推理","开源"] },
+            { n:"Mixtral 8x22B (Mistral)",      hw:"H200",     vram:"~72G",  ctx:"64K",  desc:"高质量开源 MoE，多语言出色",                  cost:"开源",  tags:["MoE","开源"], c100:[["H200","×2"],["B200","×1"],["B300","×1"]] },
+            { n:"InternLM2.5-20B (上海 AI Lab)", hw:"4090",     vram:"~12G",  ctx:"256K", desc:"长上下文推理优化",                            cost:"开源",  tags:["长上下文","开源"], c100:[["4090","×8"],["5090","×4"],["H200","×1"]] },
+            { n:"StarCoder2-15B (BigCode)",     hw:"4090",     vram:"~8G",   ctx:"16K",  desc:"开源代码大模型联盟",                           cost:"开源",  tags:["编程","开源"], c100:[["4090","×8"],["5090","×4"],["H200","×1"]] }
+        ]
+    }
+    ]
+},
+{
+    title: "四、AIGC 视觉生成",
+    icon: "🎨",
+    families: [
+    {
+        name: "图像生成 (Text-to-Image)",
+        models: [
+            { n:"Midjourney API (v7)",          hw:"API", vram:"—",    ctx:"—", desc:"艺术审美天花板，支持 imagine/blend/upscale/variation 等全套 API", cost:"¥0.05–0.8/次", tags:[] },
+            { n:"FLUX.1 Pro (BFL)",            hw:"H200", vram:"~48G", ctx:"—", desc:"开源/API 新标杆，高质量高分辨率",                     cost:"开源/API",   tags:["开源"], c100:[["4090","×20"],["5090","×16"],["H200","×4"],["B200","×2"]] },
+            { n:"FLUX.1 Schnell",              hw:"4090", vram:"~24G", ctx:"—", desc:"4 步极速生图，本地推理友好",                          cost:"开源",       tags:["开源"], c100:[["4090","×10"],["5090","×8"],["H200","×2"]] },
+            { n:"Stable Diffusion 3.5 (SAI)",  hw:"4090", vram:"~16G", ctx:"—", desc:"MMDiT 架构，LoRA/ComfyUI 生态最丰富",               cost:"开源",       tags:["开源"], c100:[["4090","×8"],["5090","×6"],["H200","×2"]] },
+            { n:"Ideogram 3.0",                hw:"API",  vram:"—",   ctx:"—", desc:"文字渲染最强，排版设计师首选",                         cost:"免费/付费",   tags:["NEW"] },
+            { n:"GPT Image 1 (OpenAI)",        hw:"API",  vram:"—",   ctx:"—", desc:"OpenAI 最新图像生成，替代 DALL-E 系列",                cost:"$5/$40 M tok",  tags:["NEW"] },
+            { n:"即梦 V4-Turbo (字节)",         hw:"API",  vram:"—",   ctx:"—", desc:"极致速生图文，中文理解优秀",                          cost:"¥0.05/张",   tags:[] },
+            { n:"Adobe Firefly 3",             hw:"API",  vram:"—",   ctx:"—", desc:"商用安全，Creative Cloud 生态集成",                   cost:"订阅制",     tags:[] },
+            { n:"Imagen 3 (Google)",           hw:"API",  vram:"—",   ctx:"—", desc:"Google 最新文生图，Vertex AI 接入",                   cost:"Vertex AI",  tags:[] },
+            { n:"Luma Photon",                 hw:"API",  vram:"—",   ctx:"—", desc:"超低成本 ¢1.6/张 @1080p",                             cost:"¢1.6/张",    tags:[] }
+        ]
+    },
+    {
+        name: "视频生成 (Text/Image-to-Video)",
+        models: [
+            { n:"Sora 2 (OpenAI)",             hw:"API", vram:"—", ctx:"—", desc:"物理世界视频生成，标准版",                                 cost:"¥0.3/次",       tags:[] },
+            { n:"Sora 2 Pro (OpenAI)",         hw:"API", vram:"—", ctx:"—", desc:"Sora 高质量版本，影视级输出",                               cost:"¥0.5/次",       tags:[] },
+            { n:"Runway Gen-3 Alpha Turbo",    hw:"API", vram:"—", ctx:"—", desc:"影视特效 API，导演级控制",                               cost:"企业订阅",       tags:[] },
+            { n:"Pika 2.0",                    hw:"API", vram:"—", ctx:"—", desc:"口型同步、创意特效",                                     cost:"~$0.5/秒",      tags:[] },
+            { n:"可灵 v2.5 (Kling/快手)",      hw:"API", vram:"—", ctx:"—", desc:"国产视频生成标杆",                                       cost:"¥2.0/秒",       tags:[] },
+            { n:"Luma Ray3",                   hw:"API", vram:"—", ctx:"—", desc:"首个推理视频模型，原生 HDR EXR",                          cost:"API 按量",       tags:["推理"] },
+            { n:"海螺视频 (MiniMax/Hailuo)",    hw:"API", vram:"—", ctx:"—", desc:"高质量中文视频生成",                                     cost:"见官网",         tags:[] },
+            { n:"即梦 Video-HD (字节)",         hw:"API", vram:"—", ctx:"—", desc:"4K 影视级视频生成",                                      cost:"¥0.8/秒",       tags:[] },
+            { n:"Veo 2 (Google)",              hw:"API", vram:"—", ctx:"—", desc:"高保真视频生成，Vertex AI",                               cost:"Vertex AI",     tags:[] }
+        ]
+    }
+    ]
+},
+{
+    title: "五、音频 & 语音",
+    icon: "🎧",
+    families: [
+    {
+        name: "语音合成 (TTS)",
+        models: [
+            { n:"OpenAI TTS-1",                hw:"API",  vram:"—",   ctx:"—", desc:"OpenAI 标准 TTS，多音色可选 (shimmer/alloy/echo…)",   cost:"$15/M tok",    tags:[] },
+            { n:"OpenAI TTS-1-HD",             hw:"API",  vram:"—",   ctx:"—", desc:"OpenAI 高清 TTS，语调更自然",                         cost:"$30/M tok",    tags:[] },
+            { n:"ElevenLabs v3",               hw:"API",  vram:"—",   ctx:"—", desc:"全球最强多语言 TTS，情感丰富",                        cost:"$0.3/1K字符",  tags:[] },
+            { n:"CosyVoice 2 (阿里)",          hw:"4090", vram:"~12G", ctx:"—", desc:"开源声音克隆，零样本合成",                            cost:"开源",         tags:["开源"], c100:[["4090","×6"],["5090","×4"],["H200","×1"]] },
+            { n:"ChatTTS",                     hw:"4090", vram:"~4G",  ctx:"—", desc:"开源对话式 TTS，韵律自然",                            cost:"开源",         tags:["开源"], c100:[["4090","×2"],["5090","×2"]] },
+            { n:"Fish Audio 1.5",              hw:"4090", vram:"~8G",  ctx:"—", desc:"开源高质量声音克隆",                                  cost:"开源/API",     tags:["开源"], c100:[["4090","×4"],["5090","×2"]] }
+        ]
+    },
+    {
+        name: "语音识别 (STT)",
+        models: [
+            { n:"Whisper Large v3 (OpenAI)",   hw:"4090", vram:"~10G", ctx:"—", desc:"开源 ASR 标杆，100+ 语言",                           cost:"开源",         tags:["开源"], c100:[["4090","×4"],["5090","×2"],["H200","×1"]] },
+            { n:"Paraformer-Large (阿里 FunASR)", hw:"4090", vram:"~4G", ctx:"—", desc:"中文 ASR SOTA，端到端非自回归",                     cost:"开源",         tags:["开源"], c100:[["4090","×2"],["5090","×1"]] }
+        ]
+    },
+    {
+        name: "AI 音乐",
+        models: [
+            { n:"Suno v4",                     hw:"API", vram:"—", ctx:"—", desc:"AI 作曲巅峰，全风格覆盖",                                 cost:"~$1.0/曲",     tags:[] },
+            { n:"Udio 1.5",                    hw:"API", vram:"—", ctx:"—", desc:"高保真音乐生成，音质出众",                                 cost:"~$0.5/曲",     tags:[] }
+        ]
+    }
+    ]
+},
+{
+    title: "六、基础设施 (RAG & 安全)",
+    icon: "🛡️",
+    families: [
+    {
+        name: "向量嵌入 (Embedding)",
+        models: [
+            { n:"BGE-M3 (BAAI)",               hw:"4090", vram:"~2G",  ctx:"8K",  desc:"多语言/多粒度/多功能检索",                          cost:"开源",     tags:["开源"], c100:[["4090","×2"],["5090","×1"]] },
+            { n:"GTE-Qwen2 (阿里)",             hw:"4090", vram:"~3G",  ctx:"8K",  desc:"基于 Qwen2 的嵌入模型",                             cost:"开源",     tags:["开源"], c100:[["4090","×2"],["5090","×1"]] },
+            { n:"Jina Embeddings v3",           hw:"4090", vram:"~2G",  ctx:"8K",  desc:"任务自适应 LoRA 嵌入",                              cost:"开源/API", tags:["开源"], c100:[["4090","×2"],["5090","×1"]] },
+            { n:"Voyage 3 (Anthropic)",         hw:"API",  vram:"—",   ctx:"32K", desc:"代码/法律领域嵌入最优",                              cost:"API",      tags:[] }
+        ]
+    },
+    {
+        name: "重排器 (Reranker)",
+        models: [
+            { n:"BGE-Reranker-v2-M3 (BAAI)",   hw:"4090", vram:"~2G", ctx:"8K", desc:"多语言交叉编码重排",                                  cost:"开源",     tags:["开源"], c100:[["4090","×2"],["5090","×1"]] },
+            { n:"Jina Reranker v2",             hw:"4090", vram:"~2G", ctx:"8K", desc:"多语言，支持代码/SQL 重排",                            cost:"开源/API", tags:["开源"], c100:[["4090","×2"],["5090","×1"]] }
+        ]
+    },
+    {
+        name: "内容安全 (Safety Guard)",
+        models: [
+            { n:"Llama Guard 3 (Meta)",         hw:"4090", vram:"~16G", ctx:"8K", desc:"多语言输入/输出安全分类",                             cost:"开源",     tags:["开源"], c100:[["4090","×4"],["5090","×2"],["H200","×1"]] },
+            { n:"ShieldGemma (Google)",         hw:"4090", vram:"~8G",  ctx:"8K", desc:"输入/输出内容安全过滤",                               cost:"开源",     tags:["开源"], c100:[["4090","×2"],["5090","×1"]] }
+        ]
+    },
+    {
+        name: "AI 翻译 (Translation)",
+        models: [
+            { n:"DeepL API",                   hw:"API",  vram:"—",   ctx:"—",  desc:"全球翻译质量最佳，32 语言，企业级 API",                  cost:"$25/月起",  tags:[] },
+            { n:"NLLB-200 (Meta)",              hw:"4090", vram:"~8G",  ctx:"—",  desc:"开源 200 语言翻译模型，覆盖低资源语言",                 cost:"开源",     tags:["开源"], c100:[["4090","×4"],["5090","×2"]] }
+        ]
+    },
+    {
+        name: "推理引擎 & 部署 (Inference Serving)",
+        models: [
+            { n:"vLLM",                        hw:"本地GPU", vram:"—",  ctx:"—",  desc:"高吞吐 LLM 推理引擎，PagedAttention，社区标准",       cost:"开源",     tags:["开源"] },
+            { n:"Ollama",                      hw:"本地",    vram:"—",  ctx:"—",  desc:"一键本地运行开源模型，支持 GGUF 量化",                 cost:"开源",     tags:["开源"] },
+            { n:"TensorRT-LLM (NVIDIA)",       hw:"本地GPU", vram:"—",  ctx:"—",  desc:"NVIDIA GPU 极致优化推理，FP8/INT4 加速",              cost:"开源",     tags:["开源"] },
+            { n:"llama.cpp / GGML",            hw:"CPU/GPU", vram:"—",  ctx:"—",  desc:"CPU/边缘设备推理框架，量化部署首选",                   cost:"开源",     tags:["开源"] }
+        ]
+    }
+    ]
+},
+{
+    title: "七、3D 生成 & 数字人",
+    icon: "🧊",
+    families: [
+    {
+        name: "AI 3D 生成 (Text/Image-to-3D)",
+        models: [
+            { n:"Hunyuan3D 3.0 (腾讯)",        hw:"API",  vram:"—",    ctx:"—", desc:"1024 精度几何 + 4K PBR 纹理，~90 秒出片",              cost:"API 按量",   tags:["NEW"] },
+            { n:"Rodin Gen-2 (Deemos)",        hw:"API",  vram:"—",    ctx:"—", desc:"10B 参数，递归部件生成，扫描级写实 ~60 秒",             cost:"API 按量",   tags:[] },
+            { n:"Tripo 2.5",                   hw:"API",  vram:"—",    ctx:"—", desc:"照片级单物体生成，多视角减少幻觉",                      cost:"API 按量",   tags:[] },
+            { n:"Meshy-6",                     hw:"API",  vram:"—",    ctx:"—", desc:"2026.01 游戏/3D 打印，低多边形模式，97% 切片通过率",    cost:"$20/月起",   tags:["NEW"] },
+            { n:"TripoSR (Stability+Tripo)",   hw:"4090", vram:"~8G",  ctx:"—", desc:"开源快速单图 3D 重建",                                 cost:"开源",       tags:["开源"], c100:[["4090","×6"],["5090","×4"],["H200","×1"]] }
+        ]
+    },
+    {
+        name: "数字人 & 虚拟形象 (Digital Human)",
+        models: [
+            { n:"HeyGen Avatar IV",            hw:"API", vram:"—", ctx:"—", desc:"超写实数字人克隆，手势 + 表情 + 口型同步",                  cost:"$29/月起",   tags:[] },
+            { n:"D-ID V4 Expressive",          hw:"API", vram:"—", ctx:"—", desc:"情感驱动数字人，5 种情绪模式，低延迟实时交互",              cost:"$5.9/月起",  tags:[] },
+            { n:"Synthesia Avatar 3.0",        hw:"API", vram:"—", ctx:"—", desc:"企业级数字人平台，合规安全，150+ 语言",                    cost:"企业订阅",    tags:[] },
+            { n:"SadTalker (开源)",             hw:"4090", vram:"~6G", ctx:"—", desc:"开源单图驱动说话人脸动画",                              cost:"开源",       tags:["开源"], c100:[["4090","×6"],["5090","×4"],["H200","×1"]] }
+        ]
+    }
+    ]
+},
+{
+    title: "八、实时语音 & AI 对话",
+    icon: "📞",
+    families: [
+    {
+        name: "语音 Agent & 实时对话平台",
+        models: [
+            { n:"OpenAI Realtime API (4o)",    hw:"API", vram:"—", ctx:"—", desc:"原生语音到语音，GPT-4o 级质量，超低延迟",                   cost:"$5/$20 M tok",  tags:["Agent"] },
+            { n:"OpenAI Realtime Mini",        hw:"API", vram:"—", ctx:"—", desc:"Realtime 轻量版，成本降低 88%",                           cost:"$0.6/$2.4 M tok", tags:["Agent"] },
+            { n:"Vapi",                        hw:"API", vram:"—", ctx:"—", desc:"语音 Agent 平台，300M+ 通话，2.5M+ 助手",                 cost:"$0.05/分钟起",  tags:["Agent"] },
+            { n:"Bland AI",                    hw:"API", vram:"—", ctx:"—", desc:"企业级电话自动化，100 万并发，HIPAA 合规",                  cost:"企业定价",       tags:["Agent"] },
+            { n:"Hume EVI 2",                  hw:"API", vram:"—", ctx:"—", desc:"情感感知语音 AI，表达式语调调控",                           cost:"API 按量",      tags:[] }
+        ]
+    }
+    ]
+},
+{
+    title: "九、AI Agent 平台 & 自动化",
+    icon: "🤖",
+    families: [
+    {
+        name: "自主 Agent & 多智能体编排",
+        models: [
+            { n:"Manus AI",                    hw:"云端",    vram:"—", ctx:"—", desc:"自主云原生工程 Agent，多步任务 70-86% 成功率",          cost:"API 按量",   tags:["NEW","Agent"] },
+            { n:"Dify (开源)",                  hw:"本地/云", vram:"—", ctx:"—", desc:"开源 AI 操作平台，可视化工作流，Apache 2.0",           cost:"开源/云托管", tags:["Agent","开源"] },
+            { n:"Coze 扣子 (字节跳动)",         hw:"API",    vram:"—", ctx:"—", desc:"Bot/Agent 构建平台，工具调用 + 知识库 + 插件",         cost:"免费/付费",   tags:["Agent"] },
+            { n:"CrewAI (开源)",                hw:"本地/云", vram:"—", ctx:"—", desc:"多 Agent 协作框架，60% Fortune 500 采用",             cost:"开源/企业",   tags:["Agent","开源"] }
+        ]
+    }
+    ]
+},
+{
+    title: "十、文档智能 & AI 搜索",
+    icon: "📄",
+    families: [
+    {
+        name: "文档 OCR & 结构化提取",
+        models: [
+            { n:"GOT-OCR2.0 (阶跃星辰)",       hw:"4090", vram:"~4G",  ctx:"—", desc:"580M 统一端到端 OCR，公式/表格/乐谱/分子式",           cost:"开源",       tags:["开源"], c100:[["4090","×2"],["5090","×1"]] },
+            { n:"PaddleOCR v4 (百度)",          hw:"4090", vram:"~2G",  ctx:"—", desc:"轻量级开源 OCR 引擎，中文识别率最高",                   cost:"开源",       tags:["开源"], c100:[["4090","×2"],["5090","×1"]] }
+        ]
+    },
+    {
+        name: "AI 搜索引擎 (Search-Augmented)",
+        models: [
+            { n:"Perplexity Sonar Pro",        hw:"API", vram:"—", ctx:"200K", desc:"1200 tok/s，SimpleQA F-score 0.858，实时联网",          cost:"$3/$15 M tok", tags:[] },
+            { n:"Tavily Search API",           hw:"API", vram:"—", ctx:"—",   desc:"专为 AI Agent 设计的搜索 API，结构化结果",               cost:"免费/付费",    tags:["Agent"] }
+        ]
+    }
+    ]
+},
+{
+    title: "十一、计算机视觉 & 世界模型",
+    icon: "👁️",
+    families: [
+    {
+        name: "视觉感知 & 分割",
+        models: [
+            { n:"SAM 2 (Meta)",                hw:"4090", vram:"~12G", ctx:"—", desc:"图像 + 视频任意物体分割，6× 快于 SAM 1",              cost:"开源",       tags:["开源"], c100:[["4090","×6"],["5090","×4"],["H200","×1"]] },
+            { n:"GroundingDINO 1.6",           hw:"4090", vram:"~8G",  ctx:"—", desc:"文本驱动开放集目标检测，零样本定位",                    cost:"开源",       tags:["开源"], c100:[["4090","×4"],["5090","×2"]] },
+            { n:"YOLO11 (Ultralytics)",        hw:"4090", vram:"~4G",  ctx:"—", desc:"实时目标检测/分割/姿态/OBB 最新版",                    cost:"开源/商用",   tags:["开源"], c100:[["4090","×2"],["5090","×1"]] }
+        ]
+    },
+    {
+        name: "世界模型 & 物理 AI (World Models)",
+        models: [
+            { n:"NVIDIA Cosmos Predict 2.5",   hw:"H200", vram:"~56G", ctx:"—", desc:"物理 AI 世界模型，自动驾驶/机器人模拟，2B-14B",       cost:"开源",       tags:["开源"], c100:[["H200","×2"],["B200","×1"]] },
+            { n:"Genie 2 (Google DeepMind)",   hw:"API",  vram:"—",   ctx:"—", desc:"可交互世界生成，游戏/模拟环境",                        cost:"研究预览",    tags:[] }
+        ]
+    }
+    ]
+},
+{
+    title: "十二、AI 科学计算 & 行业专项",
+    icon: "🔬",
+    families: [
+    {
+        name: "生命科学 & 药物发现",
+        models: [
+            { n:"AlphaFold 3 (Google)",        hw:"H200",     vram:"~40G", ctx:"—", desc:"全生物分子结构预测，50%+ 精度提升，药物设计",      cost:"学术免费/商用", tags:["开源"], c100:[["H200","×1"],["B200","×1"]] },
+            { n:"Med-Gemini (Google)",         hw:"API",      vram:"—",   ctx:"—", desc:"医疗多模态 AI，临床推理/影像分析",                 cost:"API",         tags:["多模态"] }
+        ]
+    },
+    {
+        name: "地球科学 & 材料发现",
+        models: [
+            { n:"GenCast (Google DeepMind)",   hw:"API", vram:"—", ctx:"—", desc:"天气预报 AI，15 天预测超越传统数值模型",                    cost:"研究预览",    tags:[] },
+            { n:"GNoME (Google DeepMind)",     hw:"API", vram:"—", ctx:"—", desc:"材料发现 AI，220 万新稳定晶体结构",                       cost:"研究预览",    tags:[] }
+        ]
+    }
+    ]
+}
+];
+
+/* ── helpers ─────────────────────────────────────────── */
+
+function flat() {
+    const r = [];
+    DATA.forEach(c => c.families.forEach(f => f.models.forEach(m => r.push(m))));
+    return r;
+}
+
+function hwClass(hw) {
+    if (hw.includes("B200")) return "hw-b200";
+    if (hw.includes("H200")) return "hw-h200";
+    if (hw.includes("H100")) return "hw-h200";
+    if (hw.includes("5090")) return "hw-5090";
+    if (hw.includes("4090")) return "hw-4090";
+    return "hw-api";
+}
+
+function renderTags(tags) {
+    return tags.map(t => `<span class="tag ${TAG_CLASS[t]||'tag-new'}">${t}</span>`).join("");
+}
+
+/* ── render list ─────────────────────────────────────── */
+
+function renderList(data) {
+    const box = document.getElementById("matrixContainer");
+    box.innerHTML = "";
+    let total = 0;
+
+    data.forEach((cat, ci) => {
+        const sec = document.createElement("div");
+        sec.className = "fade-in";
+        sec.innerHTML = `<div class="flex items-center gap-3 mb-5 border-b-2 border-slate-100 pb-3">
+            <span class="text-2xl md:text-3xl">${cat.icon}</span>
+            <h2 class="text-lg md:text-2xl font-black text-slate-800">${cat.title}</h2></div>`;
+
+        const wrap = document.createElement("div");
+        wrap.className = "space-y-4 mb-10";
+
+        cat.families.forEach(fam => {
+            const cnt = fam.models.length;
+            total += cnt;
+            const det = document.createElement("details");
+            det.className = "bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden";
+            if (ci < 2) det.open = true;
+
+            det.innerHTML = `
+<summary class="p-5 md:p-6 flex justify-between items-center hover:bg-slate-50/60 transition-colors">
+    <div><span class="text-[10px] font-bold text-indigo-500 uppercase tracking-tight">FAMILY</span>
+    <h3 class="text-lg font-extrabold text-slate-900">${fam.name}</h3></div>
+    <div class="flex items-center gap-3">
+        <span class="bg-slate-100 text-slate-500 text-[10px] font-black px-3 py-1 rounded-full">${cnt} MODELS</span>
+        <span class="text-slate-300 transition-transform">▾</span></div>
+</summary>
+<div class="border-t border-slate-100 overflow-x-auto">
+<table class="m-table w-full text-left text-sm">
+<thead class="text-slate-400 text-[10px] uppercase font-bold bg-slate-50/70">
+<tr><th class="p-4 min-w-[240px]">模型名称</th><th class="p-4">硬件/模式</th><th class="p-4">显存</th><th class="p-4">上下文</th><th class="p-4 min-w-[200px]">核心能力</th><th class="p-4">参考定价</th></tr>
+</thead>
+<tbody class="divide-y divide-slate-50">
+${fam.models.map(m => `<tr class="hover:bg-indigo-50/30 transition-colors">
+<td class="m-name p-4"><div class="font-bold text-slate-800 whitespace-nowrap">${m.n}${renderTags(m.tags)}</div>${m.c100 ? `<div class="c100-line"><span class="c100-label">⚡100+并发:</span>${m.c100.map(g=>`<span class="c100-badge c100-${g[0]}">${g[0]} ${g[1]}</span>`).join("")}</div>`:""}</td>
+<td class="m-hw p-4"><span class="hw-badge ${hwClass(m.hw)}">${m.hw}</span></td>
+<td class="m-vram p-4 mono text-indigo-600 font-bold text-xs">${m.vram}</td>
+<td class="m-ctx p-4 mono text-slate-600 text-xs font-bold">${m.ctx}</td>
+<td class="m-desc p-4 text-slate-500 text-xs leading-relaxed">${m.desc}</td>
+<td class="m-cost p-4 text-slate-400 text-xs font-medium whitespace-nowrap">${m.cost}</td>
+</tr>`).join("")}
+</tbody></table></div>`;
+            wrap.appendChild(det);
+        });
+
+        sec.appendChild(wrap);
+        box.appendChild(sec);
+    });
+
+    document.getElementById("totalCount").textContent = total;
+    document.getElementById("totalBadge").textContent = total + " 款实录";
+}
+
+/* ── charts (dynamic from data) ──────────────────────── */
+
+function renderCharts() {
+    const all = flat();
+
+    const fieldMap = {};
+    DATA.forEach(c => {
+        const label = c.title.replace(/^[一二三四五六七八九十]+、\s*/, "").replace(/\s*\(.*$/, "");
+        let n = 0;
+        c.families.forEach(f => n += f.models.length);
+        fieldMap[label] = n;
+    });
+    new Chart(document.getElementById("fieldChart"), {
+        type: "doughnut",
+        data: {
+            labels: Object.keys(fieldMap),
+            datasets: [{ data: Object.values(fieldMap), backgroundColor: ["#6366f1","#f59e0b","#10b981","#ec4899","#8b5cf6","#94a3b8","#06b6d4","#f43f5e","#84cc16","#a855f7","#0ea5e9","#d946ef"], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { font: { size: 11 } } } } }
+    });
+
+    let openN = 0, closedN = 0;
+    all.forEach(m => { (m.tags.includes("开源") || m.cost.includes("开源")) ? openN++ : closedN++; });
+    new Chart(document.getElementById("licenseChart"), {
+        type: "pie",
+        data: {
+            labels: [`开源 (${openN})`, `闭源/API (${closedN})`],
+            datasets: [{ data: [openN, closedN], backgroundColor: ["#10b981","#6366f1"], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+    });
+
+    const hwMap = { "4090/5090": 0, "H200": 0, "B200/B300": 0, "API": 0 };
+    all.forEach(m => {
+        const h = m.hw;
+        if (h.includes("4090") || h.includes("5090")) hwMap["4090/5090"]++;
+        else if (h.includes("H200")) hwMap["H200"]++;
+        else if (h.includes("B200") || h.includes("B300")) hwMap["B200/B300"]++;
+        else hwMap["API"]++;
+    });
+    new Chart(document.getElementById("hwChart"), {
+        type: "bar",
+        data: {
+            labels: Object.keys(hwMap),
+            datasets: [{ label: "模型数", data: Object.values(hwMap), backgroundColor: ["#f87171","#34d399","#818cf8","#94a3b8"], borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+}
+
+/* ── filter & search ─────────────────────────────────── */
+
+window.filterHw = function(key) {
+    if (key === "all") { renderList(DATA); return; }
+    const out = DATA.map(c => ({
+        ...c,
+        families: c.families.map(f => ({ ...f, models: f.models.filter(m => m.hw.includes(key)) })).filter(f => f.models.length)
+    })).filter(c => c.families.length);
+    renderList(out);
+};
+
+document.getElementById("mainSearch").addEventListener("input", e => {
+    const q = e.target.value.toLowerCase().trim();
+    if (!q) { renderList(DATA); return; }
+    const out = DATA.map(c => ({
+        ...c,
+        families: c.families.map(f => ({
+            ...f,
+            models: f.models.filter(m =>
+                m.n.toLowerCase().includes(q) ||
+                f.name.toLowerCase().includes(q) ||
+                m.desc.toLowerCase().includes(q) ||
+                m.cost.toLowerCase().includes(q) ||
+                m.tags.some(t => t.toLowerCase().includes(q))
+            )
+        })).filter(f => f.models.length)
+    })).filter(c => c.families.length);
+    renderList(out);
+});
+
+/* ── init ────────────────────────────────────────────── */
+window.onload = () => { renderList(DATA); renderCharts(); };
+</script>
+</body>
+</html>
